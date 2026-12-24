@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raja Chef Recipes</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#171717;
+  color:white;
+  font-family:Arial,sans-serif;
+}
+header{
+  background:#e67e22;
+  padding:20px;
+  text-align:center;
+}
+h1{margin:0;font-size:26px}
+main{padding:15px}
+input,select,textarea{
+  width:100%;
+  padding:12px;
+  margin:6px 0;
+  border:1px solid #555;
+  border-radius:8px;
+  background:#292929;
+  color:white;
+  font-size:16px;
+}
+button{
+  background:#e67e22;
+  color:white;
+  border:0;
+  padding:12px;
+  border-radius:8px;
+  font-size:16px;
+  cursor:pointer;
+}
+nav{
+  display:flex;
+  gap:8px;
+  margin:12px 0;
+}
+nav button{flex:1}
+.recipe{
+  background:#292929;
+  border-radius:12px;
+  padding:16px;
+  margin:12px 0;
+}
+.recipe h2{margin:0 0 8px;color:#ffb45c}
+.recipe p{white-space:pre-wrap;line-height:1.5}
+small{color:#ccc}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+[hidden]{display:none!important}
+  @media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .print-recipe,
+  .print-recipe * {
+    visibility: visible;
+  }
+
+  .print-recipe {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: white;
+    color: black;
+  }
+
+  .print-recipe .actions {
+    display: none;
+  }
+  }
+</style>
+</head>
+<body>
+
+<header>
+<h1>👨‍🍳 Raja Chef Recipes</h1>
+<p>My Professional Cookbook</p>
+</header>
+
+<main>
+<nav>
+<button onclick="showHome()">Recipes</button>
+<button onclick="showFav()">⭐ Favourite</button>
+<button onclick="showAdd()">＋ Add</button>
+</nav>
+
+<section id="home">
+<input id="search" placeholder="Search recipe..."
+ oninput="render()">
+
+<select id="filter" onchange="render()">
+<option value="">All Categories</option>
+<option>Indian</option>
+<option>Chinese</option>
+<option>Italian</option>
+<option>Japanese</option>
+<option>Arabic</option>
+<option>Seafood</option>
+<option>Bakery</option>
+<option>Dessert</option>
+<option>Sauce</option>
+<option>Other</option>
+</select>
+
+<div id="list"></div>
+</section>
+
+<section id="add" hidden>
+<h2>Add New Recipe</h2>
+
+<input id="name" placeholder="Recipe name">
+
+<select id="category">
+<option>Indian</option>
+<option>Chinese</option>
+<option>Italian</option>
+<option>Japanese</option>
+<option>Arabic</option>
+<option>Seafood</option>
+<option>Bakery</option>
+<option>Dessert</option>
+<option>Sauce</option>
+<option>Other</option>
+</select>
+
+<input id="time" type="number" min="1"
+ placeholder="Cooking time (minutes)">
+
+<input id="servings" type="number" min="1"
+ placeholder="Servings">
+
+<textarea id="ingredients" rows="6"
+ placeholder="Ingredients and quantities"></textarea>
+
+<textarea id="method" rows="8"
+ placeholder="Cooking method step by step"></textarea>
+<label>Recipe Photo</label>
+<input type="file" id="photo" accept="image/*">
+<button onclick="saveRecipe()">Save Recipe</button>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const samples = [
+{
+name:"Garlic Butter Prawns",
+category:"Seafood",
+time:15,
+servings:2,
+ingredients:"Prawns - 250 g\nButter - 30 g\nGarlic - 15 g\nSalt - 3 g",
+method:"1. Clean the prawns.\n2. Melt butter and sauté garlic.\n3. Add prawns and cook until opaque and firm.\n4. Season and serve.",
+fav:false
+},
+{
+name:"Basil Pesto Pasta",
+category:"Italian",
+time:20,
+servings:2,
+ingredients:"Pasta - 200 g\nBasil - 40 g\nOlive oil - 60 ml\nParmesan - 30 g\nGarlic - 2 cloves\nPine nuts - 20 g",
+method:"1. Boil the pasta.\n2. Blend basil, oil, garlic, nuts and cheese.\n3. Toss with pasta and a little pasta water.",
+fav:false
+}
+];
+
+let recipes;
+try {
+  recipes = JSON.parse(localStorage.getItem("rajaRecipes")) || samples;
+} catch(e) {
+  recipes = samples;
+}
+
+let favouriteOnly = false;
+let recipePhoto = "";
+
+$("photo").addEventListener("change", function(){
+  const file = this.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = function(){
+    recipePhoto = reader.result;
+  };
+
+  reader.readAsDataURL(file);
+});
+function save(){
+  localStorage.setItem("rajaRecipes",JSON.stringify(recipes));
+}
+
+function showHome(){
+  favouriteOnly=false;
+  $("home").hidden=false;
+  $("add").hidden=true;
+  render();
+}
+
+function showFav(){
+  favouriteOnly=true;
+  $("home").hidden=false;
+  $("add").hidden=true;
+  render();
+}
+
+function showAdd(){
+  $("home").hidden=true;
+  $("add").hidden=false;
+}
+
+function render(){
+  const list=$("list");
+  list.replaceChildren();
+
+  recipes.forEach((r,i)=>{
+    if(favouriteOnly && !r.fav) return;
+    if(!r.name.toLowerCase().includes(
+      $("search").value.toLowerCase())) return;
+    if($("filter").value &&
+       r.category!==$("filter").value) return;
+
+    const card=document.createElement("article");
+    card.className="recipe";
+if(r.photo){
+  const img=document.createElement("img");
+  img.src=r.photo;
+  img.style.width="100%";
+  img.style.height="200px";
+  img.style.objectFit="cover";
+  img.style.borderRadius="10px";
+  card.appendChild(img);
+}
+    const title=document.createElement("h2");
+    title.textContent=r.name;
+    card.appendChild(title);
+
+    const info=document.createElement("small");
+    info.textContent=r.category+" | "+r.time+
+      " min | "+r.servings+" servings";
+    card.appendChild(info);
+
+    const p=document.createElement("p");
+    p.textContent="Ingredients:\n"+r.ingredients+
+      "\n\nMethod:\n"+r.method;
+    card.appendChild(p);
+
+    const actions=document.createElement("div");
+    actions.className="actions";
+
+    const fav=document.createElement("button");
+    fav.textContent=r.fav?"⭐ Saved":"☆ Favourite";
+    fav.onclick=()=>{
+      r.fav=!r.fav;
+      save();
+      render();
+    };
+
+    const del=document.createElement("button");
+    del.textContent="Delete";
+    del.onclick=()=>{
+      if(confirm("Delete this recipe?")){
+        recipes.splice(i,1);
+        save();
+        render();
+      }
+    };
+
+const edit=document.createElement("button");
+edit.textContent="✏️ Edit";
+
+edit.onclick=()=>{
+  editRecipe(i);
+};
+
+const print=document.createElement("button");
+print.textContent="🖨️ Print";
+
+print.onclick=()=>{
+  document.querySelectorAll(".print-recipe")
+    .forEach(el=>el.classList.remove("print-recipe"));
+
+  card.classList.add("print-recipe");
+
+  window.addEventListener("afterprint",()=>{
+    card.classList.remove("print-recipe");
+  },{once:true});
+
+  window.print();
+};
+
+actions.append(fav,edit,print,del);
+    card.appendChild(actions);
+    list.appendChild(card);
+  });
+
+  if(!list.children.length)
+    list.textContent="No recipes found.";
+}
+
+function saveRecipe(){
+  if(!$("name").value.trim() ||
+     !$("ingredients").value.trim() ||
+     !$("method").value.trim()){
+    alert("Enter name, ingredients and method.");
+    return;
+  }
+
+  recipes.unshift({
+    photo:recipePhoto,
+    name:$("name").value.trim(),
+    category:$("category").value,
+    time:$("time").value || "-",
+    servings:$("servings").value || "-",
+    ingredients:$("ingredients").value,
+    method:$("method").value,
+    fav:false
+  });
+
+  save();
+  recipePhoto="";
+$("photo").value="";
+  ["name","time","servings","ingredients","method"]
+    .forEach(id=>$(id).value="");
+
+  $("search").value="";
+  $("filter").value="";
+  showHome();
+}
+
+render();
+</script>
+
+
+<script>
+function editRecipe(selectedIndex) {
+
+  if (recipes.length === 0) {
+    alert("No recipes available");
+    return;
+  }
+
+  let names = recipes.map((r, i) =>
+    (i + 1) + ". " + r.name
+  ).join("\n");
+
+  let index = selectedIndex;
+
+  if (!Number.isInteger(index) ||
+      index < 0 || index >= recipes.length) {
+    alert("Invalid number");
+    return;
+  }
+
+  let r = recipes[index];
+
+  let panel = document.createElement("div");
+
+  panel.style.cssText = `
+    position:fixed;
+    inset:0;
+    background:#171717;
+    color:white;
+    padding:20px;
+    overflow-y:auto;
+    z-index:9999;
+  `;
+
+  panel.innerHTML = `
+    <h2>Edit Recipe</h2>
+
+    <label>Recipe Name</label>
+    <input id="editName"
+    style="width:100%;padding:12px;margin-bottom:15px">
+<label>Category</label>
+<select id="editCategory"
+style="width:100%;padding:12px;margin-bottom:15px">
+  <option>Indian</option>
+  <option>Chinese</option>
+  <option>Italian</option>
+  <option>Japanese</option>
+  <option>Arabic</option>
+  <option>Seafood</option>
+  <option>Bakery</option>
+  <option>Dessert</option>
+  <option>Sauce</option>
+  <option>Other</option>
+</select>
+    <label>Cooking Time</label>
+    <input id="editTime"
+    style="width:100%;padding:12px;margin-bottom:15px">
+
+    <label>Servings</label>
+    <input id="editServings"
+    style="width:100%;padding:12px;margin-bottom:15px">
+
+    <label>Ingredients</label>
+    <textarea id="editIngredients" rows="6"
+    style="width:100%;padding:12px;margin-bottom:15px"></textarea>
+
+    <label>Cooking Method</label>
+    <textarea id="editMethod" rows="8"
+    style="width:100%;padding:12px;margin-bottom:15px"></textarea>
+<label>Change Recipe Photo</label>
+
+<input type="file" id="editPhoto"
+accept="image/*"
+style="width:100%;margin-bottom:15px">
+
+<img id="editPreview"
+style="width:100%;border-radius:10px;
+display:none;margin-bottom:15px">
+    <button id="updateBtn">Update Recipe</button>
+    <button id="cancelBtn">Cancel</button>
+  `;
+
+  document.body.appendChild(panel);
+panel.querySelector("#editCategory").value = r.category;
+  panel.querySelector("#editName").value = r.name;
+  panel.querySelector("#editTime").value = r.time;
+  panel.querySelector("#editServings").value = r.servings || "";
+  panel.querySelector("#editIngredients").value = r.ingredients;
+  panel.querySelector("#editMethod").value = r.method;
+let newPhoto = r.photo || "";
+
+const preview = panel.querySelector("#editPreview");
+
+if(newPhoto){
+  preview.src = newPhoto;
+  preview.style.display = "block";
+}
+
+panel.querySelector("#editPhoto").onchange = (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = ()=>{
+    newPhoto = reader.result;
+    preview.src = newPhoto;
+    preview.style.display = "block";
+  };
+
+  reader.readAsDataURL(file);
+};
+  panel.querySelector("#updateBtn").onclick = () => {
+if(!panel.querySelector("#editName").value.trim() ||
+   !panel.querySelector("#editIngredients").value.trim() ||
+   !panel.querySelector("#editMethod").value.trim()){
+  alert("Please fill all required fields.");
+  return;
+    }
+    r.name = panel.querySelector("#editName").value;
+    r.category = panel.querySelector("#editCategory").value;
+    r.time = panel.querySelector("#editTime").value;
+    r.servings = panel.querySelector("#editServings").value;
+    r.ingredients = panel.querySelector("#editIngredients").value;
+    r.method = panel.querySelector("#editMethod").value;
+r.photo = newPhoto;
+    save();
+    panel.remove();
+    render();
+
+    alert("Recipe Updated!");
+  };
+
+  panel.querySelector("#cancelBtn").onclick = () => {
+    panel.remove();
+  };
+    }
+</script></body>
+</html>
