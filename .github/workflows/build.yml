@@ -31,7 +31,8 @@ jobs:
           mkdir -p app/src/main/java/com/rajachef/recipes
 
           cp index.html app/src/main/assets/index.html
-
+          mkdir -p app/src/main/res/drawable-nodpi
+          cp icon.png app/src/main/res/drawable-nodpi/chef_icon.png
           echo 'android.useAndroidX=true' > gradle.properties
 
           echo 'pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
