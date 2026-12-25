@@ -289,16 +289,35 @@ const print=document.createElement("button");
 print.textContent="🖨️ Print";
 
 print.onclick=()=>{
-  document.querySelectorAll(".print-recipe")
-    .forEach(el=>el.classList.remove("print-recipe"));
-
-  card.classList.add("print-recipe");
-
-  window.addEventListener("afterprint",()=>{
-    card.classList.remove("print-recipe");
-  },{once:true});
-
-  window.print();
+  if(window.AndroidPrinter){
+    const printHtml=`<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:Arial,sans-serif;color:#111;background:#fff;padding:24px}
+.recipe{border:0;margin:0;padding:0}
+.recipe img{width:100%;max-height:300px;object-fit:cover;border-radius:8px}
+.recipe h2{margin:16px 0 8px;color:#111}
+.recipe p{white-space:pre-wrap;line-height:1.5}
+.recipe .actions{display:none}
+small{color:#555}
+@media print{body{padding:0}}
+</style>
+</head>
+<body>${card.outerHTML}</body>
+</html>`;
+    window.AndroidPrinter.print(printHtml);
+  }else{
+    document.querySelectorAll(".print-recipe")
+      .forEach(el=>el.classList.remove("print-recipe"));
+    card.classList.add("print-recipe");
+    window.addEventListener("afterprint",()=>{
+      card.classList.remove("print-recipe");
+    },{once:true});
+    window.print();
+  }
 };
 
 actions.append(fav,edit,print,del);
