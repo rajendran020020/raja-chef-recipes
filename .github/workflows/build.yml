@@ -60,7 +60,7 @@ jobs:
 
           echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET"/>
-              <application android:theme="@android:style/Theme.Material.Light.NoActionBar"
+                            <application android:icon="@drawable/chef_icon" android:theme="@android:style/Theme.Material.Light.NoActionBar"
                   android:label="Raja Chef Recipes">
                   <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
