@@ -46,6 +46,20 @@ nav{
   margin:12px 0;
 }
 nav button{flex:1}
+.photo-button{
+  display:block;
+  width:100%;
+  margin:6px 0;
+  text-align:center;
+}
+.photo-preview{
+  width:100%;
+  max-height:220px;
+  object-fit:cover;
+  border-radius:10px;
+  display:none;
+  margin:6px 0;
+}
 .recipe{
   background:#292929;
   border-radius:12px;
@@ -92,27 +106,12 @@ small{color:#ccc}
 <main>
 <nav>
 <button onclick="showHome()">Recipes</button>
-<button onclick="showFav()">⭐ Favourite</button>
 <button onclick="showAdd()">＋ Add</button>
 </nav>
 
 <section id="home">
 <input id="search" placeholder="Search recipe..."
  oninput="render()">
-
-<select id="filter" onchange="render()">
-<option value="">All Categories</option>
-<option>Indian</option>
-<option>Chinese</option>
-<option>Italian</option>
-<option>Japanese</option>
-<option>Arabic</option>
-<option>Seafood</option>
-<option>Bakery</option>
-<option>Dessert</option>
-<option>Sauce</option>
-<option>Other</option>
-</select>
 
 <div id="list"></div>
 </section>
@@ -122,24 +121,7 @@ small{color:#ccc}
 
 <input id="name" placeholder="Recipe name">
 
-<select id="category">
-<option>Indian</option>
-<option>Chinese</option>
-<option>Italian</option>
-<option>Japanese</option>
-<option>Arabic</option>
-<option>Seafood</option>
-<option>Bakery</option>
-<option>Dessert</option>
-<option>Sauce</option>
-<option>Other</option>
-</select>
-
-<input id="time" type="number" min="1"
- placeholder="Cooking time (minutes)">
-
-<input id="servings" type="number" min="1"
- placeholder="Servings">
+<input id="category" placeholder="Recipe type (for example: Curry, Dessert)">
 
 <textarea id="ingredients" rows="6"
  placeholder="Ingredients and quantities"></textarea>
@@ -147,7 +129,9 @@ small{color:#ccc}
 <textarea id="method" rows="8"
  placeholder="Cooking method step by step"></textarea>
 <label>Recipe Photo</label>
-<input type="file" id="photo" accept="image/*">
+<button type="button" class="photo-button" id="photoButton">Choose Photo</button>
+<input type="file" id="photo" accept="image/*" hidden>
+<img id="photoPreview" class="photo-preview" alt="Recipe photo preview">
 <button onclick="saveRecipe()">Save Recipe</button>
 </section>
 </main>
@@ -159,20 +143,14 @@ const samples = [
 {
 name:"Garlic Butter Prawns",
 category:"Seafood",
-time:15,
-servings:2,
 ingredients:"Prawns - 250 g\nButter - 30 g\nGarlic - 15 g\nSalt - 3 g",
-method:"1. Clean the prawns.\n2. Melt butter and sauté garlic.\n3. Add prawns and cook until opaque and firm.\n4. Season and serve.",
-fav:false
+method:"1. Clean the prawns.\n2. Melt butter and sauté garlic.\n3. Add prawns and cook until opaque and firm.\n4. Season and serve."
 },
 {
 name:"Basil Pesto Pasta",
 category:"Italian",
-time:20,
-servings:2,
 ingredients:"Pasta - 200 g\nBasil - 40 g\nOlive oil - 60 ml\nParmesan - 30 g\nGarlic - 2 cloves\nPine nuts - 20 g",
-method:"1. Boil the pasta.\n2. Blend basil, oil, garlic, nuts and cheese.\n3. Toss with pasta and a little pasta water.",
-fav:false
+method:"1. Boil the pasta.\n2. Blend basil, oil, garlic, nuts and cheese.\n3. Toss with pasta and a little pasta water."
 }
 ];
 
@@ -183,17 +161,30 @@ try {
   recipes = samples;
 }
 
-let favouriteOnly = false;
 let recipePhoto = "";
+
+$("photoButton").addEventListener("click", function(){
+  $("photo").click();
+});
 
 $("photo").addEventListener("change", function(){
   const file = this.files[0];
-  if(!file) return;
+  if(!file){
+    return;
+  }
+  if(!file.type.startsWith("image/")){
+    alert("Please choose an image file.");
+    this.value = "";
+    return;
+  }
 
   const reader = new FileReader();
 
   reader.onload = function(){
     recipePhoto = reader.result;
+    const preview = $("photoPreview");
+    preview.src = recipePhoto;
+    preview.style.display = "block";
   };
 
   reader.readAsDataURL(file);
@@ -203,14 +194,6 @@ function save(){
 }
 
 function showHome(){
-  favouriteOnly=false;
-  $("home").hidden=false;
-  $("add").hidden=true;
-  render();
-}
-
-function showFav(){
-  favouriteOnly=true;
   $("home").hidden=false;
   $("add").hidden=true;
   render();
@@ -226,11 +209,8 @@ function render(){
   list.replaceChildren();
 
   recipes.forEach((r,i)=>{
-    if(favouriteOnly && !r.fav) return;
     if(!r.name.toLowerCase().includes(
       $("search").value.toLowerCase())) return;
-    if($("filter").value &&
-       r.category!==$("filter").value) return;
 
     const card=document.createElement("article");
     card.className="recipe";
@@ -248,9 +228,10 @@ if(r.photo){
     card.appendChild(title);
 
     const info=document.createElement("small");
-    info.textContent=r.category+" | "+r.time+
-      " min | "+r.servings+" servings";
-    card.appendChild(info);
+    if(r.category){
+      info.textContent=r.category;
+      card.appendChild(info);
+    }
 
     const p=document.createElement("p");
     p.textContent="Ingredients:\n"+r.ingredients+
@@ -259,14 +240,6 @@ if(r.photo){
 
     const actions=document.createElement("div");
     actions.className="actions";
-
-    const fav=document.createElement("button");
-    fav.textContent=r.fav?"⭐ Saved":"☆ Favourite";
-    fav.onclick=()=>{
-      r.fav=!r.fav;
-      save();
-      render();
-    };
 
     const del=document.createElement("button");
     del.textContent="Delete";
@@ -320,7 +293,7 @@ small{color:#555}
   }
 };
 
-actions.append(fav,edit,print,del);
+actions.append(edit,print,del);
     card.appendChild(actions);
     list.appendChild(card);
   });
@@ -340,22 +313,20 @@ function saveRecipe(){
   recipes.unshift({
     photo:recipePhoto,
     name:$("name").value.trim(),
-    category:$("category").value,
-    time:$("time").value || "-",
-    servings:$("servings").value || "-",
+    category:$("category").value.trim(),
     ingredients:$("ingredients").value,
-    method:$("method").value,
-    fav:false
+    method:$("method").value
   });
 
   save();
   recipePhoto="";
 $("photo").value="";
-  ["name","time","servings","ingredients","method"]
+  $("photoPreview").removeAttribute("src");
+  $("photoPreview").style.display="none";
+  ["name","category","ingredients","method"]
     .forEach(id=>$(id).value="");
 
   $("search").value="";
-  $("filter").value="";
   showHome();
 }
 
@@ -403,27 +374,10 @@ function editRecipe(selectedIndex) {
     <label>Recipe Name</label>
     <input id="editName"
     style="width:100%;padding:12px;margin-bottom:15px">
-<label>Category</label>
-<select id="editCategory"
+<label>Recipe Type</label>
+<input id="editCategory"
+placeholder="For example: Curry, Dessert"
 style="width:100%;padding:12px;margin-bottom:15px">
-  <option>Indian</option>
-  <option>Chinese</option>
-  <option>Italian</option>
-  <option>Japanese</option>
-  <option>Arabic</option>
-  <option>Seafood</option>
-  <option>Bakery</option>
-  <option>Dessert</option>
-  <option>Sauce</option>
-  <option>Other</option>
-</select>
-    <label>Cooking Time</label>
-    <input id="editTime"
-    style="width:100%;padding:12px;margin-bottom:15px">
-
-    <label>Servings</label>
-    <input id="editServings"
-    style="width:100%;padding:12px;margin-bottom:15px">
 
     <label>Ingredients</label>
     <textarea id="editIngredients" rows="6"
@@ -434,9 +388,11 @@ style="width:100%;padding:12px;margin-bottom:15px">
     style="width:100%;padding:12px;margin-bottom:15px"></textarea>
 <label>Change Recipe Photo</label>
 
+<button type="button" id="editPhotoButton"
+style="width:100%;margin-bottom:15px">Choose Photo</button>
 <input type="file" id="editPhoto"
 accept="image/*"
-style="width:100%;margin-bottom:15px">
+hidden>
 
 <img id="editPreview"
 style="width:100%;border-radius:10px;
@@ -446,10 +402,8 @@ display:none;margin-bottom:15px">
   `;
 
   document.body.appendChild(panel);
-panel.querySelector("#editCategory").value = r.category;
+panel.querySelector("#editCategory").value = r.category || "";
   panel.querySelector("#editName").value = r.name;
-  panel.querySelector("#editTime").value = r.time;
-  panel.querySelector("#editServings").value = r.servings || "";
   panel.querySelector("#editIngredients").value = r.ingredients;
   panel.querySelector("#editMethod").value = r.method;
 let newPhoto = r.photo || "";
@@ -460,6 +414,10 @@ if(newPhoto){
   preview.src = newPhoto;
   preview.style.display = "block";
 }
+
+panel.querySelector("#editPhotoButton").onclick = ()=>{
+  panel.querySelector("#editPhoto").click();
+};
 
 panel.querySelector("#editPhoto").onchange = (e)=>{
   const file = e.target.files[0];
@@ -483,9 +441,7 @@ if(!panel.querySelector("#editName").value.trim() ||
   return;
     }
     r.name = panel.querySelector("#editName").value;
-    r.category = panel.querySelector("#editCategory").value;
-    r.time = panel.querySelector("#editTime").value;
-    r.servings = panel.querySelector("#editServings").value;
+    r.category = panel.querySelector("#editCategory").value.trim();
     r.ingredients = panel.querySelector("#editIngredients").value;
     r.method = panel.querySelector("#editMethod").value;
 r.photo = newPhoto;
